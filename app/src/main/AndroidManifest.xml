@@ -102,6 +102,12 @@
             android:authorities="dev.noxen.playground.open"
             android:exported="true" />
 
+        <activity android:name=".ProviderLabActivity" android:exported="false" />
+        <provider android:name=".ProviderLabProvider"
+            android:authorities="dev.noxen.playground.providers" android:exported="true" />
+        <provider android:name=".ProtectedLabProvider"
+            android:authorities="dev.noxen.playground.providers.protected" android:exported="true"
+            android:permission="dev.noxen.playground.permission.SIGNATURE_PERMISSION" />
         <activity
             android:name=".Activity9"
             android:exported="false" />
