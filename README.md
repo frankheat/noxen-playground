@@ -22,7 +22,7 @@ surfaces:
 - Concurrent broadcasts from multiple threads
 - Explicit and implicit attack-surface examples
 - **Provider requests** for queries and Cursor responses, MIME types, file reads
-  and write operations. [View the provider scenarios](https://frankheat.github.io/noxen-docs/providers/#playground).
+  and write operations. [View the provider scenarios](https://frankheat.github.io/noxen-docs/noxen-playground/#try-provider-requests).
 
 ## Build and run with noxen
 
