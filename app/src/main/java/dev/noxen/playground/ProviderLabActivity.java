@@ -10,8 +10,14 @@ import android.os.ParcelFileDescriptor;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.graphics.Typeface;
+import android.view.Gravity;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -26,24 +32,43 @@ public class ProviderLabActivity extends AppCompatActivity {
     private interface Operation { String run() throws Exception; }
 
     @Override protected void onCreate(Bundle state) {
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(state);
+        EdgeToEdge.enable(this);
         scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xfff8f9fa);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        int padding = dp(16);
         content.setPadding(padding, padding, padding, padding);
         scroll.addView(content);
         setContentView(scroll);
+        ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
         TextView title = new TextView(this);
         title.setText("Provider requests");
         title.setTextSize(24);
-        content.addView(title);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(0xff333333);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.bottomMargin = dp(24);
+        content.addView(title, titleParams);
+        section(content, "RESULT");
         output = new TextView(this);
         output.setTextIsSelectable(true);
+        output.setTextColor(0xff212121);
+        output.setTextSize(14);
+        output.setTypeface(Typeface.MONOSPACE);
+        output.setBackgroundColor(0xffffffff);
         output.setText("Select a scenario. Results and exceptions appear here.");
-        output.setPadding(0, padding, 0, padding);
+        output.setPadding(dp(20), dp(20), dp(20), dp(20));
         content.addView(output);
         ContentResolver resolver = getContentResolver();
+        section(content, "QUERY");
         add(content, "query · legacy arguments", () -> read(resolver.query(uri("notes"),
                 new String[]{"_id", "title", "body"}, "title = ?", new String[]{"first"}, "_id ASC")));
         add(content, "query · Bundle arguments", () -> {
@@ -56,6 +81,7 @@ public class ProviderLabActivity extends AppCompatActivity {
                 "_id = ?", new String[]{"-1"}, null)));
         add(content, "query · null Cursor", () -> read(resolver.query(uri("null"), null, null, null, null)));
         add(content, "query · file metadata", () -> read(resolver.query(uri("metadata"), null, null, null, null)));
+        section(content, "FILE IMPORT");
         add(content, "Import file · unsafe metadata filename", () -> importFile(false));
         add(content, "Import file · checked metadata filename", () -> importFile(true));
         add(content, "Check traversal proof", () -> {
@@ -68,6 +94,7 @@ public class ProviderLabActivity extends AppCompatActivity {
             if (proof.exists() && !proof.delete()) throw new java.io.IOException("Cannot delete proof");
             return "Traversal proof removed";
         });
+        section(content, "CURSOR DATA AND LIMITS");
         add(content, "query · integer / decimal / null", () -> read(resolver.query(uri("typed"), null, null, null, null)));
         add(content, "query · over snapshot row limit", () -> read(resolver.query(uri("many"), null, null, null, null)));
         add(content, "query · Blob remains original", () -> {
@@ -75,15 +102,18 @@ public class ProviderLabActivity extends AppCompatActivity {
                 return c != null && c.moveToFirst() ? "Blob bytes: " + c.getBlob(0).length : "No blob";
             }
         });
+        section(content, "ERRORS AND CANCELLATION");
         add(content, "query · provider exception", () -> read(resolver.query(uri("unknown"), null, null, null, null)));
         add(content, "query · cancelled", () -> {
             CancellationSignal signal = new CancellationSignal();
             signal.cancel();
             return read(resolver.query(uri("notes"), null, null, null, null, signal));
         });
+        section(content, "MIME TYPE");
         add(content, "getType · expected MIME type", () -> describeMimeType(resolver.getType(uri("notes"))));
         add(content, "getType · unknown MIME type", () -> describeMimeType(resolver.getType(uri("mime-unknown"))));
         add(content, "getType · null MIME type", () -> describeMimeType(resolver.getType(uri("null"))));
+        section(content, "FILE ACCESS");
         add(content, "openFileDescriptor · read", () -> {
             try (ParcelFileDescriptor file = resolver.openFileDescriptor(uri("report.txt"), "r")) {
                 return file == null ? "null descriptor" : "Read descriptor returned";
@@ -114,6 +144,7 @@ public class ProviderLabActivity extends AppCompatActivity {
                 return "Demo file written";
             }
         });
+        section(content, "INSERT, UPDATE AND DELETE");
         add(content, "insert demo note", () -> {
             ContentValues values = values("inserted");
             return String.valueOf(resolver.insert(uri("notes"), values));
@@ -122,20 +153,22 @@ public class ProviderLabActivity extends AppCompatActivity {
                 values("updated"), "_id = ?", new String[]{"1"})));
         add(content, "delete inserted notes", () -> Integer.toString(resolver.delete(uri("notes"),
                 "_id > ?", new String[]{"2"})));
+        add(content, "Reset demo notes", () -> {
+            Bundle result = resolver.call(uri("notes"), "reset", null, null);
+            return result.getString("result");
+        });
+        section(content, "PROVIDER CALL");
         add(content, "call · echo", () -> {
             Bundle extras = new Bundle();
             extras.putString("message", "hello");
             Bundle result = resolver.call(uri("notes"), "echo", "original", extras);
             return result == null ? "null Bundle" : "arg=" + result.getString("arg") + ", message=" + result.getString("message");
         });
+        section(content, "CONCURRENT QUERIES");
         add(content, "Two concurrent queries", () -> {
             executor.execute(() -> execute("Concurrent query B",
                     () -> read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"2"}, null))));
             return read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"1"}, null));
-        });
-        add(content, "Reset demo notes", () -> {
-            Bundle result = resolver.call(uri("notes"), "reset", null, null);
-            return result.getString("result");
         });
     }
 
@@ -188,25 +221,45 @@ public class ProviderLabActivity extends AppCompatActivity {
     }
 
     private void add(LinearLayout content, String label, Operation operation) {
+        LinearLayout card = new LinearLayout(this);
+        card.setBackgroundColor(0xffffffff);
+        card.setPadding(dp(20), dp(20), dp(20), dp(20));
+        card.setElevation(dp(2));
+        card.setClickable(true);
+        card.setFocusable(true);
         TextView button = new TextView(this);
         button.setText(label);
         button.setTextSize(16);
         button.setTextColor(0xff212121);
-        button.setBackgroundColor(0xffffffff);
-        button.setPadding(24, 24, 24, 24);
-        button.setClickable(true);
-        button.setFocusable(true);
+        card.addView(button);
         android.util.TypedValue value = new android.util.TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
-        button.setForeground(androidx.core.content.ContextCompat.getDrawable(this, value.resourceId));
+        card.setForeground(androidx.core.content.ContextCompat.getDrawable(this, value.resourceId));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = 12;
-        content.addView(button, params);
-        button.setOnClickListener(view -> {
+        params.bottomMargin = dp(8);
+        content.addView(card, params);
+        card.setOnClickListener(view -> {
             output.setText(label + "\nWaiting for result…");
             scroll.smoothScrollTo(0, 0);
             executor.execute(() -> execute(label, operation));
         });
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void section(LinearLayout content, String label) {
+        TextView heading = new TextView(this);
+        heading.setText(label);
+        heading.setTextSize(11);
+        heading.setTextColor(0xff1565c0);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setPadding(dp(4), 0, 0, 0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = label.equals("RESULT") ? 0 : dp(24);
+        params.bottomMargin = dp(8);
+        content.addView(heading, params);
     }
 
     private void execute(String label, Operation operation) {
