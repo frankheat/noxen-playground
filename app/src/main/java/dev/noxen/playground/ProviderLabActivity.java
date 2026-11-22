@@ -168,10 +168,12 @@ public class ProviderLabActivity extends AppCompatActivity {
             return result == null ? "null Bundle" : "arg=" + result.getString("arg") + ", message=" + result.getString("message");
         });
         section(content, "CONCURRENT QUERIES");
-        add(content, "Two concurrent queries", () -> {
-            runOnUiThread(() -> submit("Concurrent query B",
-                    () -> read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"2"}, null))));
-            return read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"1"}, null));
+        addAction(content, "Two concurrent queries", () -> {
+            results.clear();
+            submit("Concurrent query A",
+                    () -> read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"1"}, null)));
+            submit("Concurrent query B",
+                    () -> read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"2"}, null)));
         });
     }
 
@@ -224,6 +226,13 @@ public class ProviderLabActivity extends AppCompatActivity {
     }
 
     private void add(LinearLayout content, String label, Operation operation) {
+        addAction(content, label, () -> {
+            results.clear();
+            submit(label, operation);
+        });
+    }
+
+    private void addAction(LinearLayout content, String label, Runnable action) {
         LinearLayout card = new LinearLayout(this);
         card.setBackgroundColor(0xffffffff);
         card.setPadding(dp(20), dp(20), dp(20), dp(20));
@@ -241,9 +250,7 @@ public class ProviderLabActivity extends AppCompatActivity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = dp(8);
         content.addView(card, params);
-        card.setOnClickListener(view -> {
-            submit(label, operation);
-        });
+        card.setOnClickListener(view -> action.run());
     }
 
     private int dp(int value) {
@@ -267,7 +274,6 @@ public class ProviderLabActivity extends AppCompatActivity {
         if (isDestroyed()) return;
         long resultId = ++nextResultId;
         results.put(resultId, label + "\nWaiting for result…");
-        if (results.size() > 20) results.remove(results.keySet().iterator().next());
         showResults();
         executor.execute(() -> execute(resultId, label, operation));
     }
