@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.LinkedHashMap;
 
 /** Calls run off the UI thread so a provider hold can be inspected on the desktop. */
 public class ProviderLabActivity extends AppCompatActivity {
@@ -28,6 +29,8 @@ public class ProviderLabActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newFixedThreadPool(2);
     private TextView output;
     private ScrollView scroll;
+    private final LinkedHashMap<Long, String> results = new LinkedHashMap<>();
+    private long nextResultId;
 
     private interface Operation { String run() throws Exception; }
 
@@ -166,7 +169,7 @@ public class ProviderLabActivity extends AppCompatActivity {
         });
         section(content, "CONCURRENT QUERIES");
         add(content, "Two concurrent queries", () -> {
-            executor.execute(() -> execute("Concurrent query B",
+            runOnUiThread(() -> submit("Concurrent query B",
                     () -> read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"2"}, null))));
             return read(resolver.query(uri("notes"), null, "_id = ?", new String[]{"1"}, null));
         });
@@ -239,9 +242,7 @@ public class ProviderLabActivity extends AppCompatActivity {
         params.bottomMargin = dp(8);
         content.addView(card, params);
         card.setOnClickListener(view -> {
-            output.setText(label + "\nWaiting for result…");
-            scroll.smoothScrollTo(0, 0);
-            executor.execute(() -> execute(label, operation));
+            submit(label, operation);
         });
     }
 
@@ -262,16 +263,29 @@ public class ProviderLabActivity extends AppCompatActivity {
         content.addView(heading, params);
     }
 
-    private void execute(String label, Operation operation) {
+    private void submit(String label, Operation operation) {
+        if (isDestroyed()) return;
+        long resultId = ++nextResultId;
+        results.put(resultId, label + "\nWaiting for result…");
+        if (results.size() > 20) results.remove(results.keySet().iterator().next());
+        showResults();
+        executor.execute(() -> execute(resultId, label, operation));
+    }
+
+    private void showResults() {
+        output.setText(String.join("\n\n", results.values()));
+        scroll.smoothScrollTo(0, 0);
+    }
+
+    private void execute(long resultId, String label, Operation operation) {
         String message;
         try { message = label + "\n" + operation.run(); }
         catch (Exception error) { message = label + "\n" + error.getClass().getSimpleName() + ": " + error.getMessage(); }
         String result = message;
         runOnUiThread(() -> {
-            if (!isDestroyed()) {
-                String previous = output.getText().toString();
-                output.setText((previous.length() > 3000 ? "" : previous + "\n\n") + result);
-                scroll.smoothScrollTo(0, 0);
+            if (!isDestroyed() && results.containsKey(resultId)) {
+                results.put(resultId, result);
+                showResults();
             }
         });
     }
