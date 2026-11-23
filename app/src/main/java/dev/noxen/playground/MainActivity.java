@@ -31,6 +31,7 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         setClickListener(R.id.btnProviderLab, v -> startActivity(new Intent(this, ProviderLabActivity.class)));
+        setClickListener(R.id.btnSecurityScenarios, v -> startActivity(new Intent(this, SecurityScenariosActivity.class)));
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);

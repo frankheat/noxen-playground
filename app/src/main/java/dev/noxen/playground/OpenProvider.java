@@ -53,6 +53,10 @@ public class OpenProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
+        // Comparison endpoint for the security scenario: ignore caller SQL fragments.
+        if ("notes-safe".equals(uri.getLastPathSegment()))
+            return helper.getReadableDatabase().query("notes", new String[]{"_id", "title", "body"},
+                    "_id = ?", new String[]{"1"}, null, null, "_id ASC");
         return helper.getReadableDatabase().query("notes", projection, selection, selectionArgs, null, null, sortOrder);
     }
 

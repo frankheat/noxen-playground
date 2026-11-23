@@ -103,6 +103,11 @@
             android:exported="true" />
 
         <activity android:name=".ProviderLabActivity" android:exported="false" />
+        <activity android:name=".SecurityScenariosActivity" android:exported="false" />
+        <activity android:name=".SecurityScenarioVaultActivity" android:exported="false" />
+        <activity android:name=".SecurityScenarioRedirectActivity" android:exported="true" />
+        <receiver android:name=".SecurityScenarioRelayReceiver" android:exported="true" />
+        <receiver android:name=".SecurityScenarioInternalReceiver" android:exported="false" />
         <provider android:name=".ProviderLabProvider"
             android:authorities="dev.noxen.playground.providers" android:exported="true" />
         <provider android:name=".ProtectedLabProvider"
