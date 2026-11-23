@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F8F9FA"
-    tools:context=".MainActivity">
+    tools:context=".ScenarioCatalogueActivity">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -32,6 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingActivity"
             android:text="ACTIVITY"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -198,6 +199,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingSelectors"
             android:text="INTENT SELECTORS"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -268,6 +270,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingClipData"
             android:text="INTENT CLIP DATA"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -319,6 +322,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingBroadcast"
             android:text="BROADCAST"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -579,6 +583,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingService"
             android:text="SERVICE"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -630,6 +635,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingBindService"
             android:text="BIND SERVICE"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -719,6 +725,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingPendingIntent"
             android:text="PENDING INTENT"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -789,6 +796,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingConcurrency"
             android:text="CONCURRENT INTENTS"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -832,36 +840,6 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="8dp"
-            android:paddingStart="4dp"
-            android:text="SECURITY SCENARIOS"
-            android:textColor="#1565C0"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/btnSecurityScenarios"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Security scenarios"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
         <!-- ── Attack Surface ─────────────────────────────────────── -->
 
         <TextView
@@ -870,6 +848,7 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingProvider"
             android:text="CONTENT PROVIDER"
             android:textColor="#1565C0"
             android:textSize="11sp"
@@ -900,6 +879,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
+            android:id="@+id/headingAttackSurface"
             android:text="ATTACK SURFACE"
             android:textColor="#1565C0"
             android:textSize="11sp"

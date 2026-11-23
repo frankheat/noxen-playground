@@ -1,485 +1,102 @@
 package dev.noxen.playground;
 
-import android.annotation.SuppressLint;
-import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
-import android.content.ClipData;
-import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.Toast;
-
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.concurrent.CountDownLatch;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+/** Entry point for app workflows and the component API catalogue. */
 public class MainActivity extends AppCompatActivity {
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    @Override protected void onCreate(Bundle state) {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-        super.onCreate(savedInstanceState);
+        super.onCreate(state);
         EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
-        setClickListener(R.id.btnProviderLab, v -> startActivity(new Intent(this, ProviderLabActivity.class)));
-        setClickListener(R.id.btnSecurityScenarios, v -> startActivity(new Intent(this, SecurityScenariosActivity.class)));
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(0xfff8f9fa);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(16), dp(16), dp(16));
+        scroll.addView(content);
+        setContentView(scroll);
+        ViewCompat.setOnApplyWindowInsetsListener(scroll, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
-        setClickListener(R.id.btnStartActivityWithExtras, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity1");
 
-            Bundle nestedBundle = new Bundle();
-            nestedBundle.putString("bundle_key", "Inside a bundle");
-            nestedBundle.putStringArray("bundle_tags", new String[]{"one", "two"});
+        TextView title = new TextView(this);
+        title.setText("noxen playground");
+        title.setTextColor(0xff333333);
+        title.setTextSize(24);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
+        titleParams.bottomMargin = dp(24);
+        content.addView(title, titleParams);
 
-            ArrayList<Integer> bundleCounts = new ArrayList<>();
-            bundleCounts.add(3);
-            bundleCounts.add(5);
-            nestedBundle.putIntegerArrayList("bundle_counts", bundleCounts);
+        heading(content, "EXPLORE");
+        card(content, "App workflows", () -> startActivity(new Intent(this, AppWorkflowsActivity.class)));
 
-            HashMap<String, String> serializableMap = new HashMap<>();
-            serializableMap.put("opaque_key", "opaque_value");
-
-            Intent nestedIntent = new Intent();
-            nestedIntent.setAction("dev.noxen.playground.NESTED");
-            nestedIntent.putExtra("a", "a");
-
-            Intent deeplyNestedIntent = new Intent();
-            deeplyNestedIntent.setAction("dev.noxen.playground.DEEPLY_NESTED");
-            deeplyNestedIntent.putExtra("depth", 2);
-            nestedIntent.putExtra("next", deeplyNestedIntent);
-
-            intent.putExtra("intent", nestedIntent);
-            intent.putExtra("my_parcelable", Uri.parse("https://android.com"));      // Parcelable
-            intent.putExtra("my_byte", (byte) 1);                  // byte
-            intent.putExtra("my_charsequence", (CharSequence) "Hello"); // CharSequence
-            intent.putExtra("my_int", 42);                         // int
-            intent.putExtra("my_int_array", new int[]{1, 2, 3});  // int[]
-            intent.putExtra("my_bundle", nestedBundle);            // Bundle
-            intent.putExtra("my_double", 3.14159);                 // double
-            intent.putExtra("my_boolean", true);                   // boolean
-            intent.putExtra("my_string", "test string");           // String
-            intent.putExtra("my_long", 100L);                      // long
-            intent.putExtra("my_char", 'A');                       // char
-            intent.putExtra("my_serializable", serializableMap);  // unsupported Serializable
-            intent.putExtra("my_float", 1.2f);                     // float
-            intent.putExtra("my_short", (short) 5);                // short
-
-            startActivity(intent);
-        });
-        setClickListener(R.id.btnStartActivityForResultWithOptions, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity2");
-            startActivityForResult(intent, 100, null);
-        });
-        setClickListener(R.id.btnStartActivityForResultCallback, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity4");
-            startActivityForResult(intent, 100);
-        });
-        setClickListener(R.id.btnStartActivitySingleTaskTwice, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity5");
-            intent.putExtra("Number", "First");
-            startActivity(intent);
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                Intent intent2 = new Intent();
-                intent2.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity5");
-                intent2.putExtra("Number", "Second");
-                startActivity(intent2);
-            }, 3000);
-        });
-        setClickListener(R.id.btnSendBroadcast, v -> {
-           Intent intent = new Intent();
-           intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-           intent.putExtra("test", "test");
-           intent.addCategory(Intent.CATEGORY_DEFAULT);
-           intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-           sendBroadcast(intent);
-        });
-        setClickListener(R.id.btnSendBroadcastProtectedReceiver, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver2");
-            intent.putExtra("permission_case", "protected_receiver");
-            sendBroadcast(intent);
-        });
-        setClickListener(R.id.btnSendBroadcastReceiverPermission, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-            intent.putExtra("permission_case", "receiver_permission");
-            sendBroadcast(intent, "dev.noxen.playground.permission.RECEIVE_BROADCAST");
-        });
-        setClickListener(R.id.btnSendBroadcastWithPermission, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver2");
-            intent.putExtra("permission_case", "both_permissions");
-            sendBroadcast(intent, "dev.noxen.playground.permission.RECEIVE_BROADCAST");
-        });
-        setClickListener(R.id.btnDynamicReceiverBroadcast, v -> sendToDynamicReceiver(false));
-        setClickListener(R.id.btnDynamicReceiverBroadcastScoped, v -> sendToDynamicReceiver(true));
-        setClickListener(R.id.btnSendOrderedBroadcast, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-            sendOrderedBroadcast(intent, null);
-        });
-        setClickListener(R.id.btnSendOrderedBroadcastWithResultReceiver, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-            sendOrderedBroadcast(intent, null, new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    Toast.makeText(context, "Broadcast received in MainActivity", Toast.LENGTH_SHORT).show();
-                }
-            }, null, 0, null, null);
-        });
-        setClickListener(R.id.btnSendOrderedBroadcastWithReceiverPermissionApi30, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-                sendOrderedBroadcast(intent, (String) null, (String) null, new BroadcastReceiver() {
-                    @Override
-                    public void onReceive(Context context, Intent intent) {
-                        Toast.makeText(context, "Broadcast received in MainActivity", Toast.LENGTH_SHORT).show();
-                    }
-                }, null, 0, null, null);
-            }
-        });
-        setClickListener(R.id.btnSendOrderedBroadcastWithFlagsApi30, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-                sendOrderedBroadcast(intent, 0, null, null, new BroadcastReceiver() {
-                    @Override
-                    public void onReceive(Context context, Intent intent) {
-                        Toast.makeText(context, "Broadcast received in MainActivity", Toast.LENGTH_SHORT).show();
-                    }
-                }, null, null, null, null);
-            }
-        });
-        setClickListener(R.id.btnSendOrderedBroadcastWithOptionsApi34, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-                Bundle options = new Bundle();
-                sendOrderedBroadcast(intent, null, options);
-            }
-        });
-        setClickListener(R.id.btnSendOrderedBroadcastWithOptionsAndReceiverApi34, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-                Bundle options = new Bundle();
-                sendOrderedBroadcast(intent, null, options, new BroadcastReceiver() {
-                    @Override
-                    public void onReceive(Context context, Intent intent) {
-                        Toast.makeText(context, "Broadcast received in MainActivity", Toast.LENGTH_SHORT).show();
-                    }
-                }, null, 0, null, null);
-            }
-        });
-        setClickListener(R.id.btnStartService, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Service1");
-            startService(intent);
-        });
-        setClickListener(R.id.btnStartForegroundService, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 26) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.ForegroundService1");
-                startForegroundService(intent);
-            }
-        });
-        setClickListener(R.id.btnBindService, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Service1");
-            bindService(intent, new android.content.ServiceConnection() {
-                @Override public void onServiceConnected(android.content.ComponentName n, android.os.IBinder s) {}
-                @Override public void onServiceDisconnected(android.content.ComponentName n) {}
-            }, BIND_AUTO_CREATE);
-        });
-        setClickListener(R.id.btnBindServiceWithExecutorApi29, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Service1");
-                bindService(intent, BIND_AUTO_CREATE, getMainExecutor(), new android.content.ServiceConnection() {
-                    @Override public void onServiceConnected(android.content.ComponentName n, android.os.IBinder s) {}
-                    @Override public void onServiceDisconnected(android.content.ComponentName n) {}
-                });
-            }
-        });
-        setClickListener(R.id.btnBindServiceWithFlagsApi34, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Service1");
-                bindService(intent, new android.content.ServiceConnection() {
-                    @Override public void onServiceConnected(android.content.ComponentName n, android.os.IBinder s) {}
-                    @Override public void onServiceDisconnected(android.content.ComponentName n) {}
-                }, Context.BindServiceFlags.of(BIND_AUTO_CREATE));
-            }
-        });
-        setClickListener(R.id.btnBindServiceWithFlagsExecutorApi34, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Service1");
-                bindService(intent, Context.BindServiceFlags.of(BIND_AUTO_CREATE), getMainExecutor(), new android.content.ServiceConnection() {
-                    @Override public void onServiceConnected(android.content.ComponentName n, android.os.IBinder s) {}
-                    @Override public void onServiceDisconnected(android.content.ComponentName n) {}
-                });
-            }
-        });
-        setClickListener(R.id.btnSendBroadcastWithOptionsApi34, v -> {
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-                intent.putExtra("test", "test");
-                Bundle options = new Bundle();
-                options.putInt("delivery_group_policy", 0);
-                sendBroadcast(intent, null, options);
-            }
-        });
-        setClickListener(R.id.btnStartActivityForSetResult, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity7");
-            startActivityForResult(intent, 100);
-        });
-        setClickListener(R.id.btnContextStartActivity, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity2");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getApplicationContext().startActivity(intent);
-        });
-        setClickListener(R.id.btnContextStartActivityWithBundle, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity2");
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            Bundle bundle = new Bundle();
-            bundle.putString("source", "ContextWrapper");
-            getApplicationContext().startActivity(intent, bundle);
-        });
-        setClickListener(R.id.btnNestedIntent, v -> {
-            Intent next = new Intent(this, Activity1.class);
-            next.setAction("dev.noxen.playground.NESTED_DESTINATION");
-            next.setDataAndType(Uri.parse("https://example.com/original"), "text/plain");
-            next.putExtra("marker", "nested payload");
-            Intent wrapper = new Intent(this, Activity1.class);
-            wrapper.setAction("dev.noxen.playground.FORWARD_NESTED");
-            wrapper.putExtra("next", next);
-            Bundle payload = new Bundle();
-            payload.putParcelable("next", new Intent(next).putExtra("marker", "bundle payload"));
-            payload.putString("neighbor", "keep");
-            wrapper.putExtra("payload", payload);
-            Intent container = new Intent();
-            container.putExtra("next", new Intent(next).putExtra("marker", "intent payload"));
-            wrapper.putExtra("container", container);
-            ClipData clip = new ClipData("nested intents", new String[]{"text/vnd.android.intent", "text/plain"},
-                    new ClipData.Item(new Intent(next).putExtra("marker", "clip payload")));
-            clip.addItem(new ClipData.Item("keep this item"));
-            wrapper.setClipData(clip);
-            wrapper.setSelector(new Intent(this, Activity2.class).setAction("dev.noxen.playground.NESTED_SELECTOR"));
-            startActivity(wrapper);
-        });
-        setClickListener(R.id.btnSelectorActive, v -> {
-            Intent intent = new Intent("dev.noxen.playground.SELECTOR_ACTIVE_PAYLOAD");
-            intent.putExtra("selector_case", "active");
-
-            Intent selector = new Intent("dev.noxen.playground.SELECTOR_ACTIVE_ROUTE");
-            selector.setClass(this, Activity1.class);
-            intent.setSelector(selector);
-            startActivity(intent);
-        });
-        setClickListener(R.id.btnSelectorIgnored, v -> {
-            Intent intent = new Intent("dev.noxen.playground.SELECTOR_IGNORED_PAYLOAD");
-            intent.setClass(this, Activity1.class);
-            intent.putExtra("selector_case", "ignored");
-
-            Intent selector = new Intent("dev.noxen.playground.SELECTOR_IGNORED_ROUTE");
-            selector.setClass(this, Activity2.class);
-            intent.setSelector(selector);
-            startActivity(intent);
-        });
-        setClickListener(R.id.btnSelectorRedundant, v -> {
-            Intent intent = new Intent("dev.noxen.playground.SELECTOR_REDUNDANT_PAYLOAD");
-            intent.setClass(this, Activity1.class);
-            intent.putExtra("selector_case", "redundant");
-
-            Intent selector = new Intent("dev.noxen.playground.SELECTOR_REDUNDANT_ROUTE");
-            selector.setClass(this, Activity1.class);
-            intent.setSelector(selector);
-            startActivity(intent);
-        });
-        setClickListener(R.id.btnClipDataUris, v -> {
-            Intent intent = new Intent("dev.noxen.playground.CLIP_URI");
-            intent.setClass(this, Activity1.class);
-            ClipData clip = ClipData.newRawUri("shared documents",
-                    Uri.parse("content://dev.noxen.playground.split/shared/report-1"));
-            clip.addItem(new ClipData.Item(
-                    Uri.parse("content://dev.noxen.playground.split/shared/report-2")));
-            intent.setClipData(clip);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(intent);
-        });
-        setClickListener(R.id.btnClipDataNested, v -> {
-            Intent nested = new Intent("dev.noxen.playground.CLIP_NESTED");
-            nested.putExtra("nested_key", "inside ClipData");
-            nested.setClipData(ClipData.newPlainText("inner clip", "inner text"));
-
-            Intent intent = new Intent("dev.noxen.playground.CLIP_COMPLEX");
-            intent.setClass(this, Activity1.class);
-            intent.setClipData(new ClipData("mixed clip", new String[]{"text/html"},
-                    new ClipData.Item("visible text", "<b>visible text</b>", nested, null)));
-            startActivity(intent);
-        });
-        setClickListener(R.id.btnPendingIntentActivity, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity2");
-            intent.putExtra("pending_source", "getActivity");
-            PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-        });
-        setClickListener(R.id.btnPendingIntentBroadcast, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-            intent.putExtra("pending_source", "getBroadcast");
-            PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-        });
-        setClickListener(R.id.btnPendingIntentService, v -> {
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Service1");
-            intent.putExtra("pending_source", "getService");
-            PendingIntent.getService(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-        });
-        setClickListener(R.id.btnAttackSurfaceExplicitExportedActivity, v -> {
-            // Explicit intent: ComponentName is set → Noxen shows "Explicit"
-            // Activity8 is exported → Noxen shows "Exported" on getIntent()
-            startActivity(new Intent(this, Activity8.class));
-        });
-        setClickListener(R.id.btnAttackSurfaceImplicitExportedActivity, v -> {
-            // Implicit intent: no ComponentName, resolved by Android → Noxen shows "Implicit"
-            // Activity8 matches the filter and is exported → Noxen shows "Exported" on getIntent()
-            startActivity(new Intent("dev.noxen.playground.action.ATTACK_TEST"));
-        });
-        setClickListener(R.id.btnAttackSurfaceExplicitNotExportedActivity, v -> {
-            // Explicit intent: ComponentName is set → Noxen shows "Explicit"
-            // Activity9 is not exported → Noxen shows "Not exported" on getIntent()
-            startActivity(new Intent(this, Activity9.class));
-        });
-        setClickListener(R.id.btnAttackSurfaceDangerousPermissionReceiver, v -> {
-            // Target requires a dangerous-level permission → Noxen shows "(dangerous)"
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.DangerousPermissionReceiver");
-            sendBroadcast(intent);
-        });
-        setClickListener(R.id.btnAttackSurfaceUnresolvedPermissionReceiver, v -> {
-            // Target requires a permission no package defines → Noxen shows "(unresolved)"
-            Intent intent = new Intent();
-            intent.setClassName("dev.noxen.playground", "dev.noxen.playground.UnresolvedPermissionReceiver");
-            sendBroadcast(intent);
-        });
-        setClickListener(R.id.btnConcurrentBroadcasts2, v -> fireConcurrentBroadcasts(2));
-        setClickListener(R.id.btnConcurrentBroadcasts5, v -> fireConcurrentBroadcasts(5));
-
-        int api = android.os.Build.VERSION.SDK_INT;
-        disableViewsIfUnsupported(api, 26, R.id.btnStartForegroundService);
-        disableViewsIfUnsupported(api, 29, R.id.btnBindServiceWithExecutorApi29);
-        disableViewsIfUnsupported(
-                api,
-                30,
-                R.id.btnSendOrderedBroadcastWithReceiverPermissionApi30,
-                R.id.btnSendOrderedBroadcastWithFlagsApi30
-        );
-        disableViewsIfUnsupported(
-                api,
-                34,
-                R.id.btnSendBroadcastWithOptionsApi34,
-                R.id.btnSendOrderedBroadcastWithOptionsApi34,
-                R.id.btnSendOrderedBroadcastWithOptionsAndReceiverApi34,
-                R.id.btnBindServiceWithFlagsApi34,
-                R.id.btnBindServiceWithFlagsExecutorApi34
-        );
+        heading(content, "COMPONENTS");
+        card(content, "Activities", () -> open(ScenarioCatalogueActivity.ACTIVITIES));
+        card(content, "Broadcasts", () -> open(ScenarioCatalogueActivity.BROADCASTS));
+        card(content, "Services", () -> open(ScenarioCatalogueActivity.SERVICES));
+        card(content, "PendingIntents", () -> open(ScenarioCatalogueActivity.PENDING_INTENTS));
+        card(content, "Providers", () -> open(ScenarioCatalogueActivity.PROVIDERS));
     }
 
-    /**
-     * Fires `count` sendBroadcast calls simultaneously from `count` separate threads.
-     * A CountDownLatch synchronises all threads so they call sendBroadcast at the
-     * same time, producing genuinely concurrent hook events in the Frida agent.
-     * Each intent carries "concurrent_index" (1-based) and "concurrent_total" extras
-     * so the researcher can identify each member of the group in the proxy.
-     */
-    private void fireConcurrentBroadcasts(int count) {
-        CountDownLatch latch = new CountDownLatch(count);
-        for (int i = 0; i < count; i++) {
-            final int index = i + 1;
-            new Thread(() -> {
-                latch.countDown();
-                try {
-                    latch.await();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-                Intent intent = new Intent();
-                intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Receiver1");
-                intent.putExtra("concurrent_index", index);
-                intent.putExtra("concurrent_total", count);
-                sendBroadcast(intent);
-            }).start();
-        }
-    }
-
-    /**
-     * Opens Activity6 (which registers a non-exported dynamic receiver) and, 3 s later,
-     * sends it an implicit broadcast. Without setPackage() the broadcast is deliberately
-     * left open: any installed app registered for the action would receive it too
-     * (the data-leak case noxen shows as "IMPLICIT (any app)"). With setPackage() it
-     * reaches only this app ("IMPLICIT (package-scoped)").
-     */
-    @SuppressLint("UnsafeImplicitIntentLaunch")  // the open broadcast is the scenario under test
-    private void sendToDynamicReceiver(boolean packageScoped) {
-        Intent intent = new Intent();
-        intent.setClassName("dev.noxen.playground", "dev.noxen.playground.Activity6");
+    private void open(String category) {
+        Intent intent = new Intent(this, ScenarioCatalogueActivity.class);
+        intent.putExtra(ScenarioCatalogueActivity.EXTRA_CATEGORY, category);
         startActivity(intent);
-
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            Intent intent2 = new Intent(Activity6.DYNAMIC_RECEIVER_ACTION);
-            intent2.putExtra("message", "Hello from MainActivity!");
-            if (packageScoped) {
-                intent2.setPackage(getPackageName());
-            }
-            sendBroadcast(intent2);
-        }, 3000);
     }
 
-    private void setClickListener(int viewId, View.OnClickListener listener) {
-        findViewById(viewId).setOnClickListener(listener);
+    private void heading(LinearLayout parent, String label) {
+        TextView view = new TextView(this);
+        view.setText(label);
+        view.setTextSize(11);
+        view.setTextColor(0xff1565c0);
+        view.setTypeface(null, Typeface.BOLD);
+        view.setPadding(dp(4), 0, 0, 0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = label.equals("EXPLORE") ? 0 : dp(24);
+        params.bottomMargin = dp(8);
+        parent.addView(view, params);
     }
 
-    private void disableViewsIfUnsupported(int currentApi, int requiredApi, int... viewIds) {
-        if (currentApi >= requiredApi) {
-            return;
-        }
-        for (int viewId : viewIds) {
-            View view = findViewById(viewId);
-            view.setEnabled(false);
-            view.setAlpha(0.4f);
-        }
+    private void card(LinearLayout parent, String label, Runnable action) {
+        LinearLayout card = new LinearLayout(this);
+        card.setBackgroundColor(0xffffffff);
+        card.setPadding(dp(20), dp(20), dp(20), dp(20));
+        card.setElevation(dp(2));
+        card.setClickable(true);
+        card.setFocusable(true);
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextSize(16);
+        text.setTextColor(0xff212121);
+        card.addView(text);
+        android.util.TypedValue value = new android.util.TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
+        card.setForeground(ContextCompat.getDrawable(this, value.resourceId));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(8);
+        parent.addView(card, params);
+        card.setOnClickListener(view -> action.run());
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
-
-
 }

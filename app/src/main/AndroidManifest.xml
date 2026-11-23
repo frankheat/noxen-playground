@@ -103,7 +103,8 @@
             android:exported="true" />
 
         <activity android:name=".ProviderLabActivity" android:exported="false" />
-        <activity android:name=".SecurityScenariosActivity" android:exported="false" />
+        <activity android:name=".AppWorkflowsActivity" android:exported="false" />
+        <activity android:name=".ScenarioCatalogueActivity" android:exported="false" />
         <activity android:name=".SecurityScenarioVaultActivity" android:exported="false" />
         <activity android:name=".SecurityScenarioRedirectActivity" android:exported="true" />
         <receiver android:name=".SecurityScenarioRelayReceiver" android:exported="true" />

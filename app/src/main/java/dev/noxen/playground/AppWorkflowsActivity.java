@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Ordinary app workflows with visible results for runtime investigation. */
-public class SecurityScenariosActivity extends AppCompatActivity {
+public class AppWorkflowsActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private ScrollView scroll;
     private TextView result;
@@ -48,7 +48,7 @@ public class SecurityScenariosActivity extends AppCompatActivity {
             return insets;
         });
 
-        TextView title = text("Security scenarios", 24, 0xff333333, true);
+        TextView title = text("App workflows", 24, 0xff333333, true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.bottomMargin = dp(24);
