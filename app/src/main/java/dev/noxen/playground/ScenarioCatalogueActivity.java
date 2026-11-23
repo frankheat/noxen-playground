@@ -29,7 +29,6 @@ public class ScenarioCatalogueActivity extends AppCompatActivity {
     static final String BROADCASTS = "broadcasts";
     static final String SERVICES = "services";
     static final String PENDING_INTENTS = "pending_intents";
-    static final String PROVIDERS = "providers";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,7 +36,6 @@ public class ScenarioCatalogueActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_catalogue);
-        setClickListener(R.id.btnProviderLab, v -> startActivity(new Intent(this, ProviderLabActivity.class)));
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -420,17 +418,16 @@ public class ScenarioCatalogueActivity extends AppCompatActivity {
     private void showCategory(String requested) {
         String category = requested;
         if (!BROADCASTS.equals(category) && !SERVICES.equals(category)
-                && !PENDING_INTENTS.equals(category) && !PROVIDERS.equals(category))
+                && !PENDING_INTENTS.equals(category))
             category = ACTIVITIES;
         boolean activities = ACTIVITIES.equals(category);
         boolean broadcasts = BROADCASTS.equals(category);
         boolean services = SERVICES.equals(category);
         boolean pending = PENDING_INTENTS.equals(category);
-        boolean providers = PROVIDERS.equals(category);
 
         TextView title = findViewById(R.id.textView);
         title.setText(activities ? "Activities" : broadcasts ? "Broadcasts" : services ? "Services"
-                : pending ? "PendingIntents" : "Providers");
+                : "PendingIntents");
 
         showGroup(activities, R.id.headingActivity, R.id.btnStartActivityWithExtras,
                 R.id.btnStartActivityForResultWithOptions, R.id.btnStartActivityForSetResult,
@@ -443,14 +440,17 @@ public class ScenarioCatalogueActivity extends AppCompatActivity {
                 R.id.btnAttackSurfaceImplicitExportedActivity,
                 R.id.btnAttackSurfaceExplicitNotExportedActivity);
         showGroup(broadcasts, R.id.headingBroadcast, R.id.btnSendBroadcast,
+                R.id.headingReceiverPermissions,
                 R.id.btnSendBroadcastProtectedReceiver, R.id.btnSendBroadcastReceiverPermission,
                 R.id.btnSendBroadcastWithPermission, R.id.btnSendBroadcastWithOptionsApi34,
-                R.id.btnSendOrderedBroadcast, R.id.btnSendOrderedBroadcastWithResultReceiver,
+                R.id.headingOrderedBroadcasts, R.id.btnSendOrderedBroadcast,
+                R.id.btnSendOrderedBroadcastWithResultReceiver,
                 R.id.btnSendOrderedBroadcastWithReceiverPermissionApi30,
                 R.id.btnSendOrderedBroadcastWithFlagsApi30,
                 R.id.btnSendOrderedBroadcastWithOptionsApi34,
                 R.id.btnSendOrderedBroadcastWithOptionsAndReceiverApi34,
-                R.id.btnDynamicReceiverBroadcast, R.id.btnDynamicReceiverBroadcastScoped,
+                R.id.headingDynamicReceivers, R.id.btnDynamicReceiverBroadcast,
+                R.id.btnDynamicReceiverBroadcastScoped,
                 R.id.headingConcurrency, R.id.btnConcurrentBroadcasts2,
                 R.id.btnConcurrentBroadcasts5,
                 R.id.btnAttackSurfaceDangerousPermissionReceiver,
@@ -461,8 +461,7 @@ public class ScenarioCatalogueActivity extends AppCompatActivity {
                 R.id.btnBindServiceWithFlagsApi34, R.id.btnBindServiceWithFlagsExecutorApi34);
         showGroup(pending, R.id.headingPendingIntent, R.id.btnPendingIntentActivity,
                 R.id.btnPendingIntentBroadcast, R.id.btnPendingIntentService);
-        showGroup(providers, R.id.headingProvider, R.id.btnProviderLab);
-        showGroup(activities || broadcasts, R.id.headingAttackSurface);
+        showGroup(activities, R.id.headingAttackSurface);
     }
 
     private void showGroup(boolean visible, int... ids) {

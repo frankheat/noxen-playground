@@ -186,7 +186,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Forward nested Intent → Activity1"
+                android:text="Nested Intent, Bundle and ClipData"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -314,6 +314,77 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
+        <!-- ── Component exposure ────────────────────────────────── -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="4dp"
+            android:id="@+id/headingAttackSurface"
+            android:text="COMPONENT EXPOSURE"
+            android:textColor="#1565C0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/btnAttackSurfaceExplicitExportedActivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Explicit → Exported Activity"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnAttackSurfaceImplicitExportedActivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Implicit → Exported Activity"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnAttackSurfaceExplicitNotExportedActivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Explicit → Not Exported Activity"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
         <!-- ── Broadcast ──────────────────────────────────────── -->
 
         <TextView
@@ -323,7 +394,7 @@
             android:layout_marginBottom="8dp"
             android:paddingStart="4dp"
             android:id="@+id/headingBroadcast"
-            android:text="BROADCAST"
+            android:text="BASIC BROADCASTS"
             android:textColor="#1565C0"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -348,6 +419,37 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/btnSendBroadcastWithOptionsApi34"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="sendBroadcast(Intent, String, Bundle)"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/headingReceiverPermissions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="4dp"
+            android:text="RECEIVER PERMISSIONS"
+            android:textColor="#1565C0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
             android:id="@+id/btnSendBroadcastProtectedReceiver"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -361,7 +463,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Broadcast: protected receiver (sender needs SEND_TO_RECEIVER)"
+                android:text="Receiver requires SEND_TO_RECEIVER"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -380,7 +482,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Broadcast: receiver permission (recipient needs RECEIVE_BROADCAST)"
+                android:text="Recipient needs RECEIVE_BROADCAST"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -399,13 +501,13 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Broadcast: both permissions (sender + recipient)"
+                android:text="Sender and recipient permissions"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/btnSendBroadcastWithOptionsApi34"
+            android:id="@+id/btnAttackSurfaceDangerousPermissionReceiver"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
@@ -418,10 +520,41 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="sendBroadcast(Intent, String, Bundle)"
+                android:text="Receiver requires dangerous permission"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnAttackSurfaceUnresolvedPermissionReceiver"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Receiver requires unresolved permission"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/headingOrderedBroadcasts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="4dp"
+            android:text="ORDERED BROADCASTS"
+            android:textColor="#1565C0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/btnSendOrderedBroadcast"
@@ -537,6 +670,18 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/headingDynamicReceivers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="4dp"
+            android:text="DYNAMIC RECEIVERS"
+            android:textColor="#1565C0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:id="@+id/btnDynamicReceiverBroadcast"
             android:layout_width="match_parent"
@@ -571,6 +716,58 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Dynamic Receiver + setPackage() + onReceive()"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- ── Concurrent broadcasts ────────────────────────────────── -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="4dp"
+            android:id="@+id/headingConcurrency"
+            android:text="CONCURRENT BROADCASTS"
+            android:textColor="#1565C0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/btnConcurrentBroadcasts2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="2 concurrent sendBroadcast (2 threads)"
+                android:textColor="#212121"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnConcurrentBroadcasts5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@android:color/white"
+            android:clickable="true"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:padding="20dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="5 concurrent sendBroadcast (5 threads)"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -784,198 +981,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="PendingIntent.getService()"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <!-- ── Concurrent Intents ────────────────────────────────── -->
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="8dp"
-            android:paddingStart="4dp"
-            android:id="@+id/headingConcurrency"
-            android:text="CONCURRENT INTENTS"
-            android:textColor="#1565C0"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/btnConcurrentBroadcasts2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="2 concurrent sendBroadcast (2 threads)"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnConcurrentBroadcasts5"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="5 concurrent sendBroadcast (5 threads)"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <!-- ── Attack Surface ─────────────────────────────────────── -->
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="8dp"
-            android:paddingStart="4dp"
-            android:id="@+id/headingProvider"
-            android:text="CONTENT PROVIDER"
-            android:textColor="#1565C0"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/btnProviderLab"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Provider requests"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="8dp"
-            android:paddingStart="4dp"
-            android:id="@+id/headingAttackSurface"
-            android:text="ATTACK SURFACE"
-            android:textColor="#1565C0"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/btnAttackSurfaceExplicitExportedActivity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Explicit → Exported Activity"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnAttackSurfaceImplicitExportedActivity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Implicit → Exported Activity"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnAttackSurfaceExplicitNotExportedActivity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Explicit → Not Exported Activity"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnAttackSurfaceDangerousPermissionReceiver"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="sendBroadcast → Dangerous-permission Receiver"
-                android:textColor="#212121"
-                android:textSize="16sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnAttackSurfaceUnresolvedPermissionReceiver"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@android:color/white"
-            android:clickable="true"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="20dp">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="sendBroadcast → Unresolved-permission Receiver"
                 android:textColor="#212121"
                 android:textSize="16sp" />
         </LinearLayout>

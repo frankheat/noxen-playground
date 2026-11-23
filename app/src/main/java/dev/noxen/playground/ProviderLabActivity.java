@@ -52,7 +52,7 @@ public class ProviderLabActivity extends AppCompatActivity {
             return insets;
         });
         TextView title = new TextView(this);
-        title.setText("Provider requests");
+        title.setText("Providers");
         title.setTextSize(24);
         title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(0xff333333);

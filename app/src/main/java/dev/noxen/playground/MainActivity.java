@@ -53,7 +53,7 @@ public class MainActivity extends AppCompatActivity {
         card(content, "Broadcasts", () -> open(ScenarioCatalogueActivity.BROADCASTS));
         card(content, "Services", () -> open(ScenarioCatalogueActivity.SERVICES));
         card(content, "PendingIntents", () -> open(ScenarioCatalogueActivity.PENDING_INTENTS));
-        card(content, "Providers", () -> open(ScenarioCatalogueActivity.PROVIDERS));
+        card(content, "Providers", () -> startActivity(new Intent(this, ProviderLabActivity.class)));
     }
 
     private void open(String category) {
