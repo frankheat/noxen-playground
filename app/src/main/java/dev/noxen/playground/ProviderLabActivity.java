@@ -180,28 +180,7 @@ public class ProviderLabActivity extends AppCompatActivity {
     // Intentionally unsafe variant, confined to this test application's UID.
     // In the held response replace report.txt with ../files/provider-proof.txt.
     private String importFile(boolean checked) throws Exception {
-        Uri source = uri("report.txt");
-        try (Cursor cursor = getContentResolver().query(source, null, null, null, null)) {
-            if (cursor == null || !cursor.moveToFirst()) throw new java.io.IOException("No metadata");
-            String name = cursor.getString(cursor.getColumnIndexOrThrow("_display_name"));
-            long size = cursor.getLong(cursor.getColumnIndexOrThrow("_size"));
-            if (name == null || size > 1024 * 1024) throw new java.io.IOException("Invalid file metadata");
-            java.io.File base = getCacheDir().getCanonicalFile();
-            java.io.File destination = new java.io.File(base, name);
-            if (checked && !destination.getCanonicalPath().startsWith(base.getPath() + java.io.File.separator))
-                throw new SecurityException("Filename escapes the cache directory");
-            long copied = 0;
-            try (java.io.InputStream input = getContentResolver().openInputStream(source)) {
-                if (input == null) throw new java.io.IOException("No file stream");
-                try (java.io.FileOutputStream output = new java.io.FileOutputStream(destination)) {
-                    byte[] buffer = new byte[4096];
-                    int count;
-                    while ((count = input.read(buffer)) != -1) { output.write(buffer, 0, count); copied += count; }
-                }
-            }
-            return "Written " + copied + " bytes to " + destination.getCanonicalPath()
-                    + "\nOutside cache: " + !destination.getCanonicalPath().startsWith(base.getPath() + java.io.File.separator);
-        }
+        return FileImportScenario.run(this, checked);
     }
 
     private String describeMimeType(String mimeType) {

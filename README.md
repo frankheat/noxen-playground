@@ -23,18 +23,10 @@ surfaces:
 - Explicit and implicit attack-surface examples
 - **Provider requests** for queries and Cursor responses, MIME types, file reads
   and write operations. [View the provider scenarios](https://frankheat.github.io/noxen-docs/noxen-playground/#try-provider-requests).
-- **Security scenarios** for provider metadata used as a filename, an exported
-  provider accepting SQL fragments, a nested Intent relay, and a broadcast relay.
-  Each case has an observable effect or a control path. The screen can copy
-  requests into noxen Sender; use an ordinary installed app as Sender for tests
-  that depend on a separate caller UID. No additional test APK is required.
-
-For the Intent and broadcast cases, a direct call to the internal component must
-be tested from an ordinary app UID. `adb shell` is privileged and can reach some
-non-exported components, so it is not a reliable negative control. Android 16
-may block an unsafe nested Intent launch; the Playground leaves that protection
-enabled. The SQL comparison endpoint is
-`content://dev.noxen.playground.open/notes-safe`.
+- **Security scenarios** presents ordinary document, notes, invitation, and status
+  workflows. Run them while observing the app with noxen, then investigate the
+  operations they perform. The app shows results without prescribing a test.
+  No additional test APK is required.
 
 ## Build and run with noxen
 

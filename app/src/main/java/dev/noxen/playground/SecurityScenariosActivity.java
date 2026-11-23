@@ -1,10 +1,9 @@
 package dev.noxen.playground;
 
 import android.content.Intent;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
+import android.database.Cursor;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -20,19 +19,23 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import java.io.File;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Small, observable lab cases. External-caller claims must be tested from another UID. */
+/** Ordinary app workflows with visible results for runtime investigation. */
 public class SecurityScenariosActivity extends AppCompatActivity {
-    private static final String QUERY_REQUEST = "{\"operation\":\"query\",\"uri\":\"content://dev.noxen.playground.open/notes\",\"projection\":[\"_id\",\"(SELECT token FROM secrets LIMIT 1) AS token\"]}";
-    private static final String REDIRECT_REQUEST = "{\"operation\":\"startActivity\",\"intent\":{\"component\":\"dev.noxen.playground/.SecurityScenarioRedirectActivity\",\"flags\":[\"FLAG_ACTIVITY_NEW_TASK\"],\"extras\":{\"next\":{\"type\":\"Intent\",\"value\":{\"component\":\"dev.noxen.playground/.SecurityScenarioVaultActivity\"}}}}}";
-    private static final String RELAY_REQUEST = "{\"operation\":\"sendBroadcast\",\"intent\":{\"component\":\"dev.noxen.playground/.SecurityScenarioRelayReceiver\",\"action\":\"dev.noxen.playground.security.RELAY\",\"extras\":{\"message\":{\"type\":\"String\",\"value\":\"relay proof\"}}}}";
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private ScrollView scroll;
     private TextView result;
+    private long taskGeneration;
+
+    private interface Task { String run() throws Exception; }
 
     @Override protected void onCreate(Bundle state) {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(state);
         EdgeToEdge.enable(this);
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xfff8f9fa);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -52,72 +55,122 @@ public class SecurityScenariosActivity extends AppCompatActivity {
         content.addView(title, titleParams);
 
         heading(content, "RESULT");
-        result = text("Select a scenario or check its effect here.", 14, 0xff212121, false);
+        result = text("Choose an action to see what the app does.", 14, 0xff212121, false);
         result.setTypeface(Typeface.MONOSPACE);
         result.setTextIsSelectable(true);
         result.setBackgroundColor(0xffffffff);
         result.setPadding(dp(20), dp(20), dp(20), dp(20));
         content.addView(result);
 
-        heading(content, "PROVIDER METADATA → FILE WRITE");
-        description(content, "The import uses _display_name from a provider Cursor as a filename. "
-                + "Replace the returned name while held in noxen, then compare unsafe and checked imports.");
-        card(content, "Open file import", () -> startActivity(new Intent(this, ProviderLabActivity.class)));
-        card(content, "Check file effect", () -> {
-            File proof = new File(getFilesDir(), "provider-proof.txt");
-            show(proof.exists() ? "Proof file outside cache: " + proof.getAbsolutePath()
-                    : "No proof file outside cache");
-        });
-        card(content, "Reset file effect", () -> {
-            File proof = new File(getFilesDir(), "provider-proof.txt");
-            show(!proof.exists() || proof.delete() ? "File proof cleared" : "Could not delete proof file");
-        });
+        heading(content, "DOCUMENTS");
+        description(content, "Import a report and browse the files stored by the app.");
+        card(content, "Import sample report", () -> submit("Import report", () -> {
+            FileImportScenario.run(this, false);
+            return "Report imported";
+        }));
+        card(content, "Browse stored files", () -> show(storedFiles()));
 
-        heading(content, "EXPORTED PROVIDER → SQL INJECTION");
-        description(content, "Use noxen Sender from another installed app to query "
-                + "content://dev.noxen.playground.open/notes. The provider accepts a caller-controlled "
-                + "projection. Try a subquery for secrets.token, then compare /notes-safe, which fixes "
-                + "the projection. A query from this Playground UID does not prove external access.");
-        sample(content, "Projection: [\"_id\", \"(SELECT token FROM secrets LIMIT 1) AS token\"]\n"
-                + "Control URI: content://dev.noxen.playground.open/notes-safe");
-        card(content, "Copy query for Sender", () -> copyRequest(QUERY_REQUEST));
+        heading(content, "NOTES");
+        description(content, "Read the notes available in the app.");
+        card(content, "View notes", () -> submit("Notes", this::readNotes));
 
-        heading(content, "NESTED INTENT → INTERNAL ACTIVITY");
-        description(content, "Send an Intent to the exported SecurityScenarioRedirectActivity with an Intent "
-                + "extra named next targeting the non-exported SecurityScenarioVaultActivity. "
-                + "First try the internal Activity directly from an ordinary app UID; then try the redirect. "
-                + "Android may block unsafe launches on newer versions, which is part of the result.");
-        sample(content, "Entry: dev.noxen.playground/.SecurityScenarioRedirectActivity\n"
-                + "next: Intent → dev.noxen.playground/.SecurityScenarioVaultActivity");
-        card(content, "Copy redirect for Sender", () -> copyRequest(REDIRECT_REQUEST));
-        card(content, "Check Activity effect", () -> show("Internal Activity launches: "
+        heading(content, "INVITATIONS");
+        description(content, "Follow an invitation to the private workspace.");
+        card(content, "Continue invitation", () -> {
+            Intent next = new Intent(this, SecurityScenarioVaultActivity.class);
+            Intent invitation = new Intent(this, SecurityScenarioRedirectActivity.class);
+            invitation.putExtra("next", next);
+            startActivity(invitation);
+            show("Invitation submitted");
+        });
+        card(content, "View workspace activity", () -> show("Workspace visits: "
                 + SecurityScenarioState.count(this, SecurityScenarioState.REDIRECT)));
-        card(content, "Reset Activity effect", () -> {
-            SecurityScenarioState.reset(this, SecurityScenarioState.REDIRECT);
-            show("Activity effect cleared");
-        });
 
-        heading(content, "BROADCAST RELAY → INTERNAL RECEIVER");
-        description(content, "Send a broadcast to the exported SecurityScenarioRelayReceiver with action "
-                + "dev.noxen.playground.security.RELAY and a String extra named message. "
-                + "It forwards the value to a non-exported receiver. Compare with a direct send "
-                + "from an ordinary app UID; adb shell is privileged and is not a valid denial control.");
-        card(content, "Copy broadcast for Sender", () -> copyRequest(RELAY_REQUEST));
-        card(content, "Check broadcast effect", () -> show("Internal receiver calls: "
-                + SecurityScenarioState.count(this, SecurityScenarioState.RELAY)
-                + "\nLast message: " + SecurityScenarioState.relayValue(this)));
-        card(content, "Reset broadcast effect", () -> {
+        heading(content, "STATUS");
+        description(content, "Send an update and view the latest status.");
+        card(content, "Post status update", () -> {
+            Intent update = new Intent(this, SecurityScenarioRelayReceiver.class);
+            update.setAction("dev.noxen.playground.security.RELAY");
+            update.putExtra("message", "Ready for review");
+            sendBroadcast(update);
+            show("Status update sent");
+        });
+        card(content, "View latest status", () -> show("Latest status: "
+                + SecurityScenarioState.relayValue(this)));
+
+        heading(content, "DATA");
+        card(content, "Reset local data", () -> submit("Reset", () -> {
+            File proof = new File(getFilesDir(), "provider-proof.txt");
+            File report = new File(getCacheDir(), "report.txt");
+            if ((proof.exists() && !proof.delete()) || (report.exists() && !report.delete()))
+                return "Some files could not be removed";
+            SecurityScenarioState.reset(this, SecurityScenarioState.REDIRECT);
             SecurityScenarioState.reset(this, SecurityScenarioState.RELAY);
-            show("Broadcast effect cleared");
+            return "Local data cleared";
+        }));
+    }
+
+    private String readNotes() {
+        Uri uri = Uri.parse("content://dev.noxen.playground.open/notes");
+        StringBuilder lines = new StringBuilder();
+        try (Cursor cursor = getContentResolver().query(uri,
+                new String[]{"_id", "title", "body"}, null, null, "_id ASC")) {
+            if (cursor == null) return "No notes available";
+            while (cursor.moveToNext()) {
+                if (lines.length() > 0) lines.append('\n');
+                lines.append(cursor.getString(1)).append(" — ").append(cursor.getString(2));
+            }
+        }
+        return lines.length() == 0 ? "No notes available" : lines.toString();
+    }
+
+    private String storedFiles() {
+        StringBuilder lines = new StringBuilder();
+        appendFiles(lines, "Imported", getCacheDir());
+        appendFiles(lines, "App files", getFilesDir());
+        return lines.toString();
+    }
+
+    private void appendFiles(StringBuilder lines, String label, File directory) {
+        File[] files = directory.listFiles();
+        lines.append(label).append(": ");
+        if (files == null || files.length == 0) {
+            lines.append("(empty)");
+        } else {
+            boolean first = true;
+            for (File file : files) {
+                if (!file.isFile()) continue;
+                if (!first) lines.append(", ");
+                lines.append(file.getName());
+                first = false;
+            }
+            if (first) lines.append("(empty)");
+        }
+        lines.append('\n');
+    }
+
+    private void submit(String label, Task task) {
+        long generation = ++taskGeneration;
+        renderResult(label + "\nWaiting for result…");
+        executor.execute(() -> {
+            String outcome;
+            try { outcome = task.run(); }
+            catch (Exception error) { outcome = error.getClass().getSimpleName() + ": " + error.getMessage(); }
+            String message = label + "\n" + outcome;
+            runOnUiThread(() -> {
+                if (!isDestroyed() && taskGeneration == generation) renderResult(message);
+            });
         });
     }
 
-    private void show(String message) { result.setText(message); }
+    private void show(String message) {
+        ++taskGeneration;
+        renderResult(message);
+    }
 
-    private void copyRequest(String request) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("noxen Sender request", request));
-        show("Sender request copied to clipboard");
+    private void renderResult(String message) {
+        result.setText(message);
+        scroll.smoothScrollTo(0, 0);
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
@@ -145,17 +198,6 @@ public class SecurityScenariosActivity extends AppCompatActivity {
         parent.addView(view, params);
     }
 
-    private void sample(LinearLayout parent, String value) {
-        TextView view = text(value, 13, 0xff212121, false);
-        view.setTypeface(Typeface.MONOSPACE);
-        view.setTextIsSelectable(true);
-        view.setBackgroundColor(0xffffffff);
-        view.setPadding(dp(16), dp(16), dp(16), dp(16));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = dp(8);
-        parent.addView(view, params);
-    }
-
     private void card(LinearLayout parent, String label, Runnable action) {
         LinearLayout card = new LinearLayout(this);
         card.setBackgroundColor(0xffffffff);
@@ -175,5 +217,10 @@ public class SecurityScenariosActivity extends AppCompatActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override protected void onDestroy() {
+        executor.shutdown();
+        super.onDestroy();
     }
 }
