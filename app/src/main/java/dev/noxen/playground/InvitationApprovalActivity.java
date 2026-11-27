@@ -4,11 +4,11 @@ import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/** Non-exported effect used by the Intent redirection scenario. */
-public class SecurityScenarioVaultActivity extends AppCompatActivity {
+/** Records the internal approval action for a workspace invitation. */
+public class InvitationApprovalActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        SecurityScenarioState.recordRedirect(this);
+        SecurityScenarioState.recordInvitationApproval(this);
         finish();
     }
 }

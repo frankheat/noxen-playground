@@ -4,9 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 final class SecurityScenarioState {
-    static final String REDIRECT = "redirect_count";
-    static final String RELAY = "relay_count";
-    static final String RELAY_VALUE = "relay_value";
+    static final String APPROVAL = "invitation_approvals";
+    static final String REVIEW_STATUS = "review_status";
     private static final String FILE = "security_scenarios";
 
     private SecurityScenarioState() {}
@@ -19,24 +18,21 @@ final class SecurityScenarioState {
         return preferences(context).getInt(key, 0);
     }
 
-    static String relayValue(Context context) {
-        return preferences(context).getString(RELAY_VALUE, "(none)");
+    static String reviewStatus(Context context) {
+        return preferences(context).getString(REVIEW_STATUS, "pending");
     }
 
-    static void recordRedirect(Context context) {
+    static void recordInvitationApproval(Context context) {
         SharedPreferences store = preferences(context);
-        store.edit().putInt(REDIRECT, store.getInt(REDIRECT, 0) + 1).apply();
+        store.edit().putInt(APPROVAL, store.getInt(APPROVAL, 0) + 1).apply();
     }
 
-    static void recordRelay(Context context, String value) {
-        SharedPreferences store = preferences(context);
-        store.edit().putInt(RELAY, store.getInt(RELAY, 0) + 1)
-                .putString(RELAY_VALUE, value).apply();
+    static void recordReviewStatus(Context context, String value) {
+        if (!"pending".equals(value) && !"approved".equals(value)) return;
+        preferences(context).edit().putString(REVIEW_STATUS, value).apply();
     }
 
     static void reset(Context context, String key) {
-        SharedPreferences.Editor edit = preferences(context).edit().remove(key);
-        if (RELAY.equals(key)) edit.remove(RELAY_VALUE);
-        edit.apply();
+        preferences(context).edit().remove(key).apply();
     }
 }

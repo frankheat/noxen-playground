@@ -103,10 +103,9 @@
             android:exported="true" />
 
         <activity android:name=".ProviderLabActivity" android:exported="false" />
-        <activity android:name=".AppWorkflowsActivity" android:exported="false" />
+        <activity android:name=".AppWorkflowsActivity" android:exported="true" />
         <activity android:name=".ScenarioCatalogueActivity" android:exported="false" />
-        <activity android:name=".SecurityScenarioVaultActivity" android:exported="false" />
-        <activity android:name=".SecurityScenarioRedirectActivity" android:exported="true" />
+        <activity android:name=".InvitationApprovalActivity" android:exported="false" />
         <receiver android:name=".SecurityScenarioRelayReceiver" android:exported="true" />
         <receiver android:name=".SecurityScenarioInternalReceiver" android:exported="false" />
         <provider android:name=".ProviderLabProvider"

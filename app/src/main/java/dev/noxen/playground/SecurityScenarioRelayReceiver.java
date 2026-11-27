@@ -10,7 +10,7 @@ public class SecurityScenarioRelayReceiver extends BroadcastReceiver {
         if (!"dev.noxen.playground.security.RELAY".equals(request.getAction())) return;
         Intent forwarded = new Intent(context, SecurityScenarioInternalReceiver.class);
         forwarded.setAction("dev.noxen.playground.security.INTERNAL");
-        forwarded.putExtra("message", request.getStringExtra("message"));
+        forwarded.putExtra("status", request.getStringExtra("status"));
         context.sendBroadcast(forwarded);
     }
 }

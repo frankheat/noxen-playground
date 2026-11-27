@@ -5,14 +5,22 @@ import android.database.Cursor;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -25,15 +33,59 @@ import java.util.concurrent.Executors;
 /** Ordinary app workflows with visible results for runtime investigation. */
 public class AppWorkflowsActivity extends AppCompatActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ActivityResultLauncher<String[]> documentPicker = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) {
+                    show("Import file", "No file selected");
+                    return;
+                }
+                submit("Import file", () -> {
+                    FileImportScenario.ImportResult imported = FileImportScenario.importFile(
+                            this, uri, new File(getCacheDir(), "documents"), false);
+                    SpannableStringBuilder details = new SpannableStringBuilder();
+                    appendBoldLabel(details, "Imported:");
+                    details.append(imported.name).append('\n');
+                    appendBoldLabel(details, "Saved to:");
+                    details.append(imported.destination.getCanonicalPath());
+                    return details;
+                });
+            });
     private ScrollView scroll;
     private TextView result;
     private long taskGeneration;
 
-    private interface Task { String run() throws Exception; }
+    private interface Task { CharSequence run() throws Exception; }
+
+    private static void appendBoldText(SpannableStringBuilder text, String label) {
+        int start = text.length();
+        text.append(label);
+        text.setSpan(new StyleSpan(Typeface.BOLD), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    private static void appendBoldLabel(SpannableStringBuilder text, String label) {
+        appendBoldText(text, label);
+        text.append(' ');
+    }
+
+    private static CharSequence formatResult(String title, CharSequence details) {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        appendBoldText(text, title);
+        return text.append("\n\n").append(details);
+    }
+
+    private static CharSequence labeledValue(String label, String value) {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        appendBoldLabel(text, label);
+        return text.append(value);
+    }
 
     @Override protected void onCreate(Bundle state) {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(state);
+        if (getIntent().hasExtra("next")) {
+            openInvitationDestination();
+            return;
+        }
         EdgeToEdge.enable(this);
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xfff8f9fa);
@@ -63,49 +115,66 @@ public class AppWorkflowsActivity extends AppCompatActivity {
         content.addView(result);
 
         heading(content, "DOCUMENTS");
-        description(content, "Import a report and browse the files stored by the app.");
-        card(content, "Import sample report", () -> submit("Import report", () -> {
-            FileImportScenario.run(this, false);
-            return "Report imported";
-        }));
-        card(content, "Browse stored files", () -> show(storedFiles()));
+        description(content, "Choose a file to import. The app shows where it saved the copy.");
+        card(content, "Import file", () -> documentPicker.launch(new String[]{"*/*"}));
 
         heading(content, "NOTES");
         description(content, "Read the notes available in the app.");
-        card(content, "View notes", () -> submit("Notes", this::readNotes));
+        card(content, "View notes", () -> submit("View notes", this::readNotes));
 
         heading(content, "INVITATIONS");
-        description(content, "Follow an invitation to the private workspace.");
-        card(content, "Continue invitation", () -> {
-            Intent next = new Intent(this, SecurityScenarioVaultActivity.class);
-            Intent invitation = new Intent(this, SecurityScenarioRedirectActivity.class);
-            invitation.putExtra("next", next);
-            startActivity(invitation);
-            show("Invitation submitted");
+        description(content, "Review a workspace invitation and check its status.");
+        card(content, "Review invitation", () -> new AlertDialog.Builder(this)
+                .setTitle("Workspace invitation")
+                .setMessage("Research workspace\n\nYou have been invited to join as a collaborator.")
+                .setPositiveButton("Accept invitation", (dialog, which) -> {
+                    Intent invitation = new Intent(this, AppWorkflowsActivity.class);
+                    invitation.putExtra("next", new Intent(this, InvitationApprovalActivity.class));
+                    startActivity(invitation);
+                })
+                .setNegativeButton("Not now", null)
+                .show());
+        card(content, "View invitation status", () -> {
+            int approvals = SecurityScenarioState.count(this, SecurityScenarioState.APPROVAL);
+            SpannableStringBuilder details = new SpannableStringBuilder();
+            appendBoldLabel(details, "Status:");
+            details.append(approvals == 0 ? "Pending" : "Accepted").append('\n');
+            appendBoldLabel(details, "Approvals:");
+            details.append(String.valueOf(approvals));
+            show("View invitation status", details);
         });
-        card(content, "View workspace activity", () -> show("Workspace visits: "
-                + SecurityScenarioState.count(this, SecurityScenarioState.REDIRECT)));
 
         heading(content, "STATUS");
-        description(content, "Send an update and view the latest status.");
-        card(content, "Post status update", () -> {
+        description(content, "Submit a document for review and check whether it is available.");
+        card(content, "Submit for review", () -> {
             Intent update = new Intent(this, SecurityScenarioRelayReceiver.class);
             update.setAction("dev.noxen.playground.security.RELAY");
-            update.putExtra("message", "Ready for review");
+            update.putExtra("status", "pending");
             sendBroadcast(update);
-            show("Status update sent");
+            show("Submit for review", "Review requested");
         });
-        card(content, "View latest status", () -> show("Latest status: "
-                + SecurityScenarioState.relayValue(this)));
+        card(content, "View review status", () -> show("View review status",
+                labeledValue("Status:", "approved".equals(SecurityScenarioState.reviewStatus(this))
+                        ? "Approved" : "Pending")));
+        card(content, "Open review document", () -> {
+            if (!"approved".equals(SecurityScenarioState.reviewStatus(this))) {
+                show("Open review document", "Document unavailable until approval");
+                return;
+            }
+            show("Open review document", "Internal review document\n\n"
+                    + "Project: Northstar\nDecision: Approved\nReview reference: NS-2048");
+        });
 
         heading(content, "DATA");
-        card(content, "Reset local data", () -> submit("Reset", () -> {
+        card(content, "Reset local data", () -> submit("Reset local data", () -> {
             File proof = new File(getFilesDir(), "provider-proof.txt");
             File report = new File(getCacheDir(), "report.txt");
-            if ((proof.exists() && !proof.delete()) || (report.exists() && !report.delete()))
+            File imported = new File(getCacheDir(), "documents");
+            if ((proof.exists() && !proof.delete()) || (report.exists() && !report.delete())
+                    || !clearImportedFiles(imported))
                 return "Some files could not be removed";
-            SecurityScenarioState.reset(this, SecurityScenarioState.REDIRECT);
-            SecurityScenarioState.reset(this, SecurityScenarioState.RELAY);
+            SecurityScenarioState.reset(this, SecurityScenarioState.APPROVAL);
+            SecurityScenarioState.reset(this, SecurityScenarioState.REVIEW_STATUS);
             return "Local data cleared";
         }));
     }
@@ -124,51 +193,53 @@ public class AppWorkflowsActivity extends AppCompatActivity {
         return lines.length() == 0 ? "No notes available" : lines.toString();
     }
 
-    private String storedFiles() {
-        StringBuilder lines = new StringBuilder();
-        appendFiles(lines, "Imported", getCacheDir());
-        appendFiles(lines, "App files", getFilesDir());
-        return lines.toString();
-    }
-
-    private void appendFiles(StringBuilder lines, String label, File directory) {
+    private boolean clearImportedFiles(File directory) {
         File[] files = directory.listFiles();
-        lines.append(label).append(": ");
-        if (files == null || files.length == 0) {
-            lines.append("(empty)");
-        } else {
-            boolean first = true;
-            for (File file : files) {
-                if (!file.isFile()) continue;
-                if (!first) lines.append(", ");
-                lines.append(file.getName());
-                first = false;
-            }
-            if (first) lines.append("(empty)");
+        if (files == null) return !directory.exists();
+        boolean cleared = true;
+        for (File file : files) {
+            if (file.isFile() && !file.delete()) cleared = false;
         }
-        lines.append('\n');
+        return cleared;
     }
 
     private void submit(String label, Task task) {
         long generation = ++taskGeneration;
-        renderResult(label + "\nWaiting for result…");
+        renderResult(formatResult(label, "Waiting for result…"));
         executor.execute(() -> {
-            String outcome;
+            CharSequence outcome;
             try { outcome = task.run(); }
             catch (Exception error) { outcome = error.getClass().getSimpleName() + ": " + error.getMessage(); }
-            String message = label + "\n" + outcome;
+            CharSequence message = formatResult(label, outcome);
             runOnUiThread(() -> {
                 if (!isDestroyed() && taskGeneration == generation) renderResult(message);
             });
         });
     }
 
-    private void show(String message) {
-        ++taskGeneration;
-        renderResult(message);
+    /** Intentionally trusts the nested destination for the Intent redirection scenario. */
+    private void openInvitationDestination() {
+        try {
+            Intent next = Build.VERSION.SDK_INT >= 33
+                    ? getIntent().getParcelableExtra("next", Intent.class)
+                    : getIntent().getParcelableExtra("next");
+            if (next == null) {
+                Toast.makeText(this, "Invitation could not be opened", Toast.LENGTH_LONG).show();
+            } else {
+                startActivity(next);
+            }
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "Invitation could not be opened", Toast.LENGTH_LONG).show();
+        }
+        finish();
     }
 
-    private void renderResult(String message) {
+    private void show(String title, CharSequence details) {
+        ++taskGeneration;
+        renderResult(formatResult(title, details));
+    }
+
+    private void renderResult(CharSequence message) {
         result.setText(message);
         scroll.smoothScrollTo(0, 0);
     }

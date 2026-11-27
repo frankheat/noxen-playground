@@ -7,6 +7,6 @@ import android.content.Intent;
 public class SecurityScenarioInternalReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if ("dev.noxen.playground.security.INTERNAL".equals(intent.getAction()))
-            SecurityScenarioState.recordRelay(context, intent.getStringExtra("message"));
+            SecurityScenarioState.recordReviewStatus(context, intent.getStringExtra("status"));
     }
 }
