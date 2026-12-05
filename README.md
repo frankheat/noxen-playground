@@ -1,66 +1,49 @@
 # noxen playground
 
-`noxen playground` is the Android target app used to validate noxen during local
-development and testing.
+An Android companion app for [noxen](https://github.com/frankheat/noxen).
+Use it to observe component communication, edit intercepted data, and replay
+requests against a known target.
 
-The home screen separates **App workflows**, which behave like ordinary app tasks,
-from component examples grouped under Activities, Broadcasts, Services,
-PendingIntents, and Providers. The component examples exercise these Android
-communication surfaces:
+<p align="center">
+  <img src="assets/screenshots/app.png" alt="Playground home screen with App workflows and component categories" width="900">
+</p>
 
-- Activity launch and result flows
-- BroadcastReceiver and ordered broadcast flows
-- Three separate broadcast permission examples: protected receiver, recipient
-  permission, and both constraints. `Receiver2` requires senders to hold
-  `dev.noxen.playground.permission.SEND_TO_RECEIVER`; the permission argument passed
-  to `sendBroadcast` requires recipients to hold
-  `dev.noxen.playground.permission.RECEIVE_BROADCAST`. Both are signature permissions
-  declared and requested by the playground. These same-app examples demonstrate
-  configuration and capture, not rejection of unauthorized external apps.
-- Service and bindService flows
-- PendingIntent creation paths
-- Concurrent broadcasts from multiple threads
-- Explicit and implicit attack-surface examples
-- **Provider requests** for queries and Cursor responses, MIME types, file reads
-  and write operations. [View the provider scenarios](https://frankheat.github.io/noxen-docs/noxen-playground/#try-provider-requests).
-- **App workflows** presents ordinary document, notes, invitation, and status
-  workflows. Run them while observing the app with noxen, then investigate the
-  operations they perform. The app shows results without prescribing a test.
-  No additional test APK is required.
+## Explore the app
 
-## Build and run with noxen
+**App workflows** provides document import, notes, workspace invitations, and
+review status flows. Use the app normally while capturing its calls in noxen,
+then inspect the data and test how changes affect the result. These workflows
+include deliberately insecure behavior for security analysis practice.
 
-Build the app:
+The component categories provide focused API examples:
+
+| Category | Examples |
+| --- | --- |
+| Activities | Launches, results, `onNewIntent`, nested Intents, selectors, and ClipData |
+| Broadcasts | Explicit, implicit, and ordered broadcasts, permission checks, and concurrent calls |
+| Services | Service starts and binding |
+| PendingIntents | Activity, broadcast, and service PendingIntent creation |
+| Providers | Queries and Cursor data, MIME types, file access, insert/update/delete, provider calls, and error cases |
+
+## Build and install
+
+Requires Android 7.0 (API 24) or later. Open this directory in Android Studio,
+then build and run the app on an emulator. To build from the command line with
+the Android SDK configured:
 
 ```bash
 ./gradlew assembleDebug
+adb -s <emulator-serial> install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Install it on a connected device, then launch noxen:
+## Use with noxen
 
-```bash
-noxen
-```
+In noxen's **Home** tab, select the device and spawn `dev.noxen.playground`.
+Open a scenario in the app to generate calls.
 
-From noxen's Home tab, select the device, choose **Spawn** mode, and select package
-`dev.noxen.playground`. If the app is already running, use **Attach
-(app name)** with `noxen playground`. In the app, select a component category
-to run a specific API example, or open **App workflows** to explore the app's
-normal tasks.
-
-## Android Studio
-
-Open this directory directly:
-
-```text
-noxen-playground/
-```
-
-## App identity
-
-- App label: `noxen playground`
-- Package: `dev.noxen.playground`
+See the [Playground guide](https://frankheat.github.io/noxen-docs/noxen-playground/)
+for scenario instructions.
 
 ## License
 
-`noxen playground` is released under the [MIT License](LICENSE).
+[MIT](LICENSE).
