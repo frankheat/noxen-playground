@@ -132,7 +132,7 @@
             android:exported="false" />
         <activity
             android:name=".Activity5"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTask"
             android:permission="dev.noxen.playground.permission.SIGNATURE_PERMISSION" />
         <activity
