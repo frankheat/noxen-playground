@@ -33,46 +33,6 @@ public class Activity1 extends AppCompatActivity {
             }
         }
         TextView intentInfo = findViewById(R.id.intentInfo);
-        intentInfo.setText(dumpIntent(received));
-    }
-
-    private String dumpIntent(Intent intent) {
-        if (intent == null) return "(null intent)";
-
-        StringBuilder sb = new StringBuilder();
-
-        sb.append("ACTION\n");
-        sb.append(intent.getAction() != null ? intent.getAction() : "(none)");
-        sb.append("\n\n");
-
-        sb.append("DATA\n");
-        sb.append(intent.getDataString() != null ? intent.getDataString() : "(none)");
-        sb.append("\n\n");
-
-        sb.append("CATEGORIES\n");
-        if (intent.getCategories() != null && !intent.getCategories().isEmpty()) {
-            for (String cat : intent.getCategories()) {
-                sb.append("  ").append(cat).append("\n");
-            }
-        } else {
-            sb.append("(none)\n");
-        }
-        sb.append("\n");
-
-        sb.append("EXTRAS\n");
-        Bundle extras = intent.getExtras();
-        if (extras != null && !extras.isEmpty()) {
-            for (String key : extras.keySet()) {
-                Object value = extras.get(key);
-                String type = value != null ? value.getClass().getSimpleName() : "null";
-                sb.append("  ").append(key)
-                  .append(" (").append(type).append(")")
-                  .append(": ").append(value).append("\n");
-            }
-        } else {
-            sb.append("(none)\n");
-        }
-
-        return sb.toString();
+        intentInfo.setText(IntentDump.format(received));
     }
 }

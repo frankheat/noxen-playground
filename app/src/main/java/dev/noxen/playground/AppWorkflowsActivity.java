@@ -16,6 +16,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -32,9 +33,20 @@ import java.util.concurrent.Executors;
 
 /** Ordinary app workflows with visible results for runtime investigation. */
 public class AppWorkflowsActivity extends AppCompatActivity {
+    private static final String STATE_SCENARIO = "scenario";
+    private static final String STATE_RESULT = "result";
+    private static final String DOCUMENTS = "documents";
+    private static final String NOTES = "notes";
+    private static final String INVITATIONS = "invitations";
+    private static final String STATUS = "status";
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private ScrollView scroll;
+    private TextView result;
+    private String scenario;
+    private long taskGeneration;
     private final ActivityResultLauncher<String[]> documentPicker = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
+                if (!DOCUMENTS.equals(scenario)) return;
                 if (uri == null) {
                     show("Import file", "No file selected");
                     return;
@@ -50,10 +62,6 @@ public class AppWorkflowsActivity extends AppCompatActivity {
                     return details;
                 });
             });
-    private ScrollView scroll;
-    private TextView result;
-    private long taskGeneration;
-
     private interface Task { CharSequence run() throws Exception; }
 
     private static void appendBoldText(SpannableStringBuilder text, String label) {
@@ -86,6 +94,12 @@ public class AppWorkflowsActivity extends AppCompatActivity {
             openInvitationDestination();
             return;
         }
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (scenario == null) finish();
+                else backToScenarios();
+            }
+        });
         EdgeToEdge.enable(this);
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xfff8f9fa);
@@ -100,12 +114,138 @@ public class AppWorkflowsActivity extends AppCompatActivity {
             return insets;
         });
 
-        TextView title = text("App workflows", 24, 0xff333333, true);
+        scenario = state == null ? null : state.getString(STATE_SCENARIO);
+        if (scenario == null) showScenarios(content);
+        else showScenario(content, scenario);
+        if (state != null && result != null) {
+            CharSequence previousResult = state.getCharSequence(STATE_RESULT);
+            if (previousResult != null) result.setText(previousResult);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString(STATE_SCENARIO, scenario);
+        if (result != null) state.putCharSequence(STATE_RESULT, result.getText());
+        super.onSaveInstanceState(state);
+    }
+
+    private void backToScenarios() {
+        ++taskGeneration;
+        scenario = null;
+        result = null;
+        LinearLayout content = (LinearLayout) scroll.getChildAt(0);
+        content.removeAllViews();
+        showScenarios(content);
+        scroll.scrollTo(0, 0);
+    }
+
+    private void showScenarios(LinearLayout content) {
+        title(content, "App workflows");
+        description(content, "Choose a vulnerability scenario. Each one has actions and visible results.");
+        card(content, "Path traversal in file import", () -> openScenario(DOCUMENTS));
+        card(content, "Exposed notes provider", () -> openScenario(NOTES));
+        card(content, "Intent redirection", () -> openScenario(INVITATIONS));
+        card(content, "Broadcast relay to internal state", () -> openScenario(STATUS));
+
+        heading(content, "DATA");
+        card(content, "Reset local data", () -> submitToast(this::resetLocalData));
+    }
+
+    private void openScenario(String selected) {
+        ++taskGeneration;
+        scenario = selected;
+        result = null;
+        LinearLayout content = (LinearLayout) scroll.getChildAt(0);
+        content.removeAllViews();
+        showScenario(content, selected);
+        scroll.scrollTo(0, 0);
+    }
+
+    private void showScenario(LinearLayout content, String selected) {
+        switch (selected) {
+            case DOCUMENTS:
+                title(content, "Path traversal in file import");
+                description(content, "The file name supplied by a provider becomes the destination path. Change its _display_name response in noxen to see where the copy is saved.");
+                break;
+            case NOTES:
+                title(content, "Exposed notes provider");
+                description(content, "The notes provider is exported without a permission. Inspect its query and response in noxen; another app can query it too.");
+                break;
+            case INVITATIONS:
+                title(content, "Intent redirection");
+                description(content, "The exported workflow Activity launches the Intent in its next extra without checking the destination. The normal flow records an invitation approval.");
+                break;
+            case STATUS:
+                title(content, "Broadcast relay to internal state");
+                description(content, "An exported receiver forwards caller-supplied status to an internal receiver. Try changing pending to approved and check whether the document opens.");
+                break;
+            default:
+                scenario = null;
+                content.removeAllViews();
+                showScenarios(content);
+                return;
+        }
+        addResult(content);
+        switch (selected) {
+            case DOCUMENTS:
+                card(content, "Import file", () -> documentPicker.launch(new String[]{"*/*"}));
+                break;
+            case NOTES:
+                card(content, "View notes", () -> submit("View notes", this::readNotes));
+                break;
+            case INVITATIONS:
+                card(content, "Review invitation", () -> new AlertDialog.Builder(this)
+                        .setTitle("Workspace invitation")
+                        .setMessage("Research workspace\n\nYou have been invited to join as a collaborator.")
+                        .setPositiveButton("Accept invitation", (dialog, which) -> {
+                            Intent invitation = new Intent(this, AppWorkflowsActivity.class);
+                            invitation.putExtra("next", new Intent(this, InvitationApprovalActivity.class));
+                            startActivity(invitation);
+                        })
+                        .setNegativeButton("Not now", null)
+                        .show());
+                card(content, "View invitation status", () -> {
+                    int approvals = SecurityScenarioState.count(this, SecurityScenarioState.APPROVAL);
+                    SpannableStringBuilder details = new SpannableStringBuilder();
+                    appendBoldLabel(details, "Status:");
+                    details.append(approvals == 0 ? "Pending" : "Accepted").append('\n');
+                    appendBoldLabel(details, "Approvals:");
+                    details.append(String.valueOf(approvals));
+                    show("View invitation status", details);
+                });
+                break;
+            case STATUS:
+                card(content, "Submit for review", () -> {
+                    Intent update = new Intent(this, SecurityScenarioRelayReceiver.class);
+                    update.setAction("dev.noxen.playground.security.RELAY");
+                    update.putExtra("status", "pending");
+                    sendBroadcast(update);
+                    show("Submit for review", "Review requested");
+                });
+                card(content, "View review status", () -> show("View review status",
+                        labeledValue("Status:", "approved".equals(SecurityScenarioState.reviewStatus(this))
+                                ? "Approved" : "Pending")));
+                card(content, "Open review document", () -> {
+                    if (!"approved".equals(SecurityScenarioState.reviewStatus(this))) {
+                        show("Open review document", "Document unavailable until approval");
+                        return;
+                    }
+                    show("Open review document", "Internal review document\n\n"
+                            + "Project: Northstar\nDecision: Approved\nReview reference: NS-2048");
+                });
+                break;
+        }
+    }
+
+    private void title(LinearLayout content, String value) {
+        TextView title = text(value, 24, 0xff333333, true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.bottomMargin = dp(24);
         content.addView(title, titleParams);
+    }
 
+    private void addResult(LinearLayout content) {
         heading(content, "RESULT");
         result = text("Choose an action to see what the app does.", 14, 0xff212121, false);
         result.setTypeface(Typeface.MONOSPACE);
@@ -113,70 +253,6 @@ public class AppWorkflowsActivity extends AppCompatActivity {
         result.setBackgroundColor(0xffffffff);
         result.setPadding(dp(20), dp(20), dp(20), dp(20));
         content.addView(result);
-
-        heading(content, "DOCUMENTS");
-        description(content, "Choose a file to import. The app shows where it saved the copy.");
-        card(content, "Import file", () -> documentPicker.launch(new String[]{"*/*"}));
-
-        heading(content, "NOTES");
-        description(content, "Read the notes available in the app.");
-        card(content, "View notes", () -> submit("View notes", this::readNotes));
-
-        heading(content, "INVITATIONS");
-        description(content, "Review a workspace invitation and check its status.");
-        card(content, "Review invitation", () -> new AlertDialog.Builder(this)
-                .setTitle("Workspace invitation")
-                .setMessage("Research workspace\n\nYou have been invited to join as a collaborator.")
-                .setPositiveButton("Accept invitation", (dialog, which) -> {
-                    Intent invitation = new Intent(this, AppWorkflowsActivity.class);
-                    invitation.putExtra("next", new Intent(this, InvitationApprovalActivity.class));
-                    startActivity(invitation);
-                })
-                .setNegativeButton("Not now", null)
-                .show());
-        card(content, "View invitation status", () -> {
-            int approvals = SecurityScenarioState.count(this, SecurityScenarioState.APPROVAL);
-            SpannableStringBuilder details = new SpannableStringBuilder();
-            appendBoldLabel(details, "Status:");
-            details.append(approvals == 0 ? "Pending" : "Accepted").append('\n');
-            appendBoldLabel(details, "Approvals:");
-            details.append(String.valueOf(approvals));
-            show("View invitation status", details);
-        });
-
-        heading(content, "STATUS");
-        description(content, "Submit a document for review and check whether it is available.");
-        card(content, "Submit for review", () -> {
-            Intent update = new Intent(this, SecurityScenarioRelayReceiver.class);
-            update.setAction("dev.noxen.playground.security.RELAY");
-            update.putExtra("status", "pending");
-            sendBroadcast(update);
-            show("Submit for review", "Review requested");
-        });
-        card(content, "View review status", () -> show("View review status",
-                labeledValue("Status:", "approved".equals(SecurityScenarioState.reviewStatus(this))
-                        ? "Approved" : "Pending")));
-        card(content, "Open review document", () -> {
-            if (!"approved".equals(SecurityScenarioState.reviewStatus(this))) {
-                show("Open review document", "Document unavailable until approval");
-                return;
-            }
-            show("Open review document", "Internal review document\n\n"
-                    + "Project: Northstar\nDecision: Approved\nReview reference: NS-2048");
-        });
-
-        heading(content, "DATA");
-        card(content, "Reset local data", () -> submit("Reset local data", () -> {
-            File proof = new File(getFilesDir(), "provider-proof.txt");
-            File report = new File(getCacheDir(), "report.txt");
-            File imported = new File(getCacheDir(), "documents");
-            if ((proof.exists() && !proof.delete()) || (report.exists() && !report.delete())
-                    || !clearImportedFiles(imported))
-                return "Some files could not be removed";
-            SecurityScenarioState.reset(this, SecurityScenarioState.APPROVAL);
-            SecurityScenarioState.reset(this, SecurityScenarioState.REVIEW_STATUS);
-            return "Local data cleared";
-        }));
     }
 
     private String readNotes() {
@@ -201,6 +277,30 @@ public class AppWorkflowsActivity extends AppCompatActivity {
             if (file.isFile() && !file.delete()) cleared = false;
         }
         return cleared;
+    }
+
+    private String resetLocalData() {
+        File proof = new File(getFilesDir(), "provider-proof.txt");
+        File report = new File(getCacheDir(), "report.txt");
+        File imported = new File(getCacheDir(), "documents");
+        if ((proof.exists() && !proof.delete()) || (report.exists() && !report.delete())
+                || !clearImportedFiles(imported))
+            return "Some files could not be removed";
+        SecurityScenarioState.reset(this, SecurityScenarioState.APPROVAL);
+        SecurityScenarioState.reset(this, SecurityScenarioState.REVIEW_STATUS);
+        return "Local data cleared";
+    }
+
+    private void submitToast(Task task) {
+        executor.execute(() -> {
+            CharSequence outcome;
+            try { outcome = task.run(); }
+            catch (Exception error) { outcome = error.getClass().getSimpleName() + ": " + error.getMessage(); }
+            CharSequence message = outcome;
+            runOnUiThread(() -> {
+                if (!isDestroyed()) Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            });
+        });
     }
 
     private void submit(String label, Task task) {
@@ -240,8 +340,11 @@ public class AppWorkflowsActivity extends AppCompatActivity {
     }
 
     private void renderResult(CharSequence message) {
-        result.setText(message);
-        scroll.smoothScrollTo(0, 0);
+        TextView currentResult = result;
+        currentResult.setText(message);
+        currentResult.post(() -> {
+            if (currentResult == result) scroll.smoothScrollTo(0, currentResult.getTop());
+        });
     }
 
     private TextView text(String value, int size, int color, boolean bold) {
